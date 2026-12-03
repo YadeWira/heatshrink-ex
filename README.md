@@ -15,7 +15,7 @@ heatshrink -d -w 11 -l 4 data.hs out   # decompress
 
 heatshrink compresses byte streams with LZSS using tens to hundreds of bytes of state, so it runs
 on devices that cannot afford a general-purpose codec. The bit stream is identical to upstream
-heatshrink 0.4.x for `-w 4..14`; `-w 15` works here and is fixed from the upstream bug.
+heatshrink 0.4.1 for `-w 4..14`; `-w 15` works here and is fixed from the upstream bug.
 
 ## What this line adds
 
@@ -38,11 +38,11 @@ heatshrink 0.4.x for `-w 4..14`; `-w 15` works here and is fixed from the upstre
 
 ## Compatibility
 
-The bit stream is unchanged: for `-w 4..14`, streams written by upstream heatshrink 0.4.x decode
+The bit stream is unchanged: for `-w 4..14`, streams written by upstream heatshrink 0.4.1 decode
 here and streams written here decode with upstream. The `-w 15` output is unique to this line,
-because upstream's 15-bit window was broken. **Every stream any heatshrink or heatshrink-ex
-version wrote still decodes.** The frame header (`-f`, `-c`) is an addition read only when
-present, so raw streams stay interchangeable.
+because upstream's 15-bit window was broken. **Every stream heatshrink-ex has written, and every
+heatshrink 0.4.1 stream, still decodes** with the settings it was written with. The frame header
+(`-f`, `-c`) is an addition read only when present, so raw streams stay interchangeable.
 
 With `-c` the decoder checks the declared size and the CRC32, and deletes a partial output if
 either is wrong. Raw and `-f` streams carry no checksum, so damaged input can decode to damaged
