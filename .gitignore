@@ -13,3 +13,7 @@ CTestTestfile.cmake
 Testing/
 *.ninja
 compile_commands.json
+
+# Entrega de cuenta / traspaso (aim)
+handoff.md
+credenciales.md
