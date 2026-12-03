@@ -47,7 +47,7 @@ jobs:
               -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined
           # Apple Silicon only: Intel Macs are not supported.
           - name: macos-clang
-            os: macos-14
+            os: macos-15
             cc: clang
     steps:
       - uses: actions/checkout@v4
