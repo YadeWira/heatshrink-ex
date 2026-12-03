@@ -12,6 +12,13 @@ from XP), so an output that resolves to the input is refused whatever the
 options. The input is left intact, and the CLI test covers the plain path, a
 hard link and a symlink. No stream or library changes.
 
+### Platform support
+
+Dropped Linux ARMv7 (32-bit ARM) and macOS on Intel from the supported and
+tested platforms. AArch64 and Apple Silicon remain supported; the code is still
+plain C99 and may well build on the dropped targets, but it is no longer
+verified and no longer part of the CI matrix.
+
 ## v0.7.2 - 2026-10-31
 
 ### Bug Fixes
@@ -54,15 +61,6 @@ the same knob as `-DHEATSHRINK_HASH_BITS=...`.
 
 This is a library change, but archives and streams do not change: 0.7.1 writes
 exactly the same bytes as 0.7.0 and 0.4.1 for the same input and settings.
-
-## Unreleased
-
-### Platform support
-
-Dropped Linux ARMv7 (32-bit ARM) and macOS on Intel from the supported and
-tested platforms. AArch64 and Apple Silicon remain supported; the code is still
-plain C99 and may well build on the dropped targets, but it is no longer
-verified and no longer part of the CI matrix.
 
 ## v0.7.0 - 2026-10-23
 
