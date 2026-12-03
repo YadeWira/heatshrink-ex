@@ -162,4 +162,44 @@ string(ASCII 72 83 72 82 50 48 97 98 _bad_header)
 file(WRITE "${WORKDIR}/badversion.hs" "${_bad_header}")
 expect_failure("bad-version" -d "${WORKDIR}/badversion.hs" "${WORKDIR}/badversion.out")
 
+# Writing the output over the input has to be refused, also when the output is
+# a symlink or a hard link to the input: comparing the names alone is not
+# enough. The input must be untouched afterwards.
+file(WRITE "${WORKDIR}/same.bin" "same-file guard: this content must survive\n")
+file(WRITE "${WORKDIR}/same.orig" "same-file guard: this content must survive\n")
+
+execute_process(COMMAND ${CMAKE_COMMAND} -E compare_files
+    "${WORKDIR}/same.bin" "${WORKDIR}/same.orig" RESULT_VARIABLE _res)
+if(NOT _res EQUAL 0)
+    message(FATAL_ERROR "could not write the same-file test input")
+endif()
+
+expect_failure("same-file-path" -e "${WORKDIR}/same.bin" "${WORKDIR}/same.bin")
+
+file(CREATE_LINK "${WORKDIR}/same.bin" "${WORKDIR}/same.hardlink" RESULT _link)
+if(_link STREQUAL "0")
+    expect_failure("same-file-hardlink" -e -f
+        "${WORKDIR}/same.bin" "${WORKDIR}/same.hardlink")
+    execute_process(COMMAND ${CMAKE_COMMAND} -E compare_files
+        "${WORKDIR}/same.bin" "${WORKDIR}/same.orig" RESULT_VARIABLE _res)
+    if(NOT _res EQUAL 0)
+        message(FATAL_ERROR "the input was modified through a hard link")
+    endif()
+else()
+    message(STATUS "same-file-hardlink: skipped (${_link})")
+endif()
+
+file(CREATE_LINK "${WORKDIR}/same.bin" "${WORKDIR}/same.symlink" RESULT _link SYMBOLIC)
+if(_link STREQUAL "0")
+    expect_failure("same-file-symlink" -e -f
+        "${WORKDIR}/same.bin" "${WORKDIR}/same.symlink")
+    execute_process(COMMAND ${CMAKE_COMMAND} -E compare_files
+        "${WORKDIR}/same.bin" "${WORKDIR}/same.orig" RESULT_VARIABLE _res)
+    if(NOT _res EQUAL 0)
+        message(FATAL_ERROR "the input was modified through a symlink")
+    endif()
+else()
+    message(STATUS "same-file-symlink: skipped (${_link})")
+endif()
+
 message(STATUS "CLI round trip tests passed")

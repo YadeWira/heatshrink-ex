@@ -26,8 +26,10 @@
 #if defined(_WIN32)
 #  include <io.h>
 #  include <fcntl.h>
+#  include <windows.h>
 #  define HS_SET_BINARY(fp) _setmode(_fileno(fp), _O_BINARY)
 #else
+#  include <sys/stat.h>
 #  define HS_SET_BINARY(fp) ((void)0)
 #endif
 
@@ -824,15 +826,71 @@ static void proc_args(config *cfg, int argc, char **argv) {
     }
 }
 
+/* True when both names refer to the same file. The output is opened with
+ * truncation, so a symlink or hard link to the input has to be caught before
+ * it is created; comparing the names alone is not enough. */
+static bool same_file(const char *a, const char *b) {
+    if ((strcmp(a, "-") == 0) || (strcmp(b, "-") == 0)) {
+        return false;           /* stdin or stdout: no file to overwrite */
+    }
+    if (strcmp(a, b) == 0) {
+        return true;
+    }
+#if defined(_WIN32)
+    {
+        HANDLE ha, hb;
+        BY_HANDLE_FILE_INFORMATION fa, fb;
+        bool same = false;
+
+        /* GetFileInformationByHandle works from Windows XP on; the Ex variant
+         * does not exist there. */
+        ha = CreateFileA(a, 0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+        if (ha == INVALID_HANDLE_VALUE) {
+            return false;
+        }
+        hb = CreateFileA(b, 0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+        if (hb != INVALID_HANDLE_VALUE) {
+            if (GetFileInformationByHandle(ha, &fa)
+                && GetFileInformationByHandle(hb, &fb)) {
+                same = (fa.dwVolumeSerialNumber == fb.dwVolumeSerialNumber)
+                    && (fa.nFileIndexHigh == fb.nFileIndexHigh)
+                    && (fa.nFileIndexLow == fb.nFileIndexLow);
+            }
+            CloseHandle(hb);
+        }
+        CloseHandle(ha);
+        return same;
+    }
+#else
+    {
+        struct stat sa, sb;
+        if ((stat(a, &sa) != 0) || (stat(b, &sb) != 0)) {
+            return false;       /* the output does not exist yet */
+        }
+        return (sa.st_dev == sb.st_dev) && (sa.st_ino == sb.st_ino);
+    }
+#endif
+}
+
 int main(int argc, char **argv) {
     config cfg;
     memset(&cfg, 0, sizeof(cfg));
     proc_args(&cfg, argc, argv);
 
-    if ((strcmp(cfg.in_fname, cfg.out_fname) == 0)
-        && (strcmp(cfg.in_fname, "-") != 0)) {
-        fprintf(stderr, "heatshrink: refusing to overwrite file '%s' with itself\n",
-            cfg.in_fname);
+    if (same_file(cfg.in_fname, cfg.out_fname)) {
+        if (strcmp(cfg.in_fname, cfg.out_fname) == 0) {
+            fprintf(stderr,
+                "heatshrink: refusing to overwrite file '%s' with itself\n",
+                cfg.in_fname);
+        } else {
+            fprintf(stderr,
+                "heatshrink: refusing to overwrite the input file '%s' "
+                "through '%s'\n", cfg.in_fname, cfg.out_fname);
+        }
         exit(EXIT_FAILURE);
     }
 

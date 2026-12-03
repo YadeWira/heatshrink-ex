@@ -1,5 +1,17 @@
 # heatshrink Changes By Release
 
+## Unreleased
+
+### Bug Fixes
+
+The command line tool already refused `heatshrink file file`, but a symlink
+or a hard link to the input was still opened for writing with truncation: the
+input was destroyed and the tool exited 0. The identity check now compares the
+file's device and inode (`GetFileInformationByHandle` on Windows, available
+from XP), so an output that resolves to the input is refused whatever the
+options. The input is left intact, and the CLI test covers the plain path, a
+hard link and a symlink. No stream or library changes.
+
 ## v0.7.2 - 2026-10-31
 
 ### Bug Fixes
